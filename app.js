@@ -5,6 +5,7 @@ const label = side => side === 'boy' ? 'Boy' : 'Girl'
 const sides = ['boy','girl']
 let stake = 10
 let state, key, pick, busy = false, mine
+let polling = false, actionNumber = 0
 $('login').hidden = !host
 $('share').onclick = async () => {
   const url = location.origin + '/'
@@ -20,20 +21,39 @@ $('share').onclick = async () => {
 }
 
 async function sync(action, data = {}) {
-  if (busy) return
+  if (busy || (!action && polling)) return
   if (action) {
+    actionNumber++
     busy = true
     $('error').hidden = true
-  }
+    document.querySelector('main').inert = true
+    $('saving').hidden = false
+  } else polling = true
+  const requestNumber = actionNumber
+  const hostKey = action === 'login' ? $('key').value.trim() : key
   try {
-    const response = await fetch('/api', action ? {
-      method:'POST', headers:{'Content-Type':'application/json',Authorization:'Bearer '+(key || $('key').value)},
+    const options = action ? {
+      method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action,round:state?.round,version:state?.version,...data})
-    } : key ? {headers:{Authorization:"Bearer "+key}} : {})
+    } : {headers:{}}
+    if (hostKey) options.headers.Authorization = 'Bearer '+hostKey
+    if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) options.signal = AbortSignal.timeout(12000)
+    const response = await fetch('/api',options)
     const result = await response.json()
+    // Ignore polls started before a submission or host login.
+    if (requestNumber !== actionNumber) return
+    if (response.status === 403 && key) {
+      key = state = undefined
+      $('controls').hidden = $('paymentSummary').hidden = true
+      $('list').textContent = ''
+      $('login').hidden = false
+      $('error').textContent = result.error
+      $('error').hidden = false
+      return
+    }
     if (!response.ok) throw Error(result.error)
     if (action === 'login') {
-      key = $('key').value
+      key = hostKey
       $('key').value = ''
     }
     if (action === 'bet') {
@@ -51,6 +71,7 @@ async function sync(action, data = {}) {
       render()
     }
   } catch (e) {
+    if (requestNumber !== actionNumber) return
     if (!action) $('live').textContent = 'Offline'
     else {
       $('error').textContent = e.message + ' Check the current pool before trying again.'
@@ -58,7 +79,11 @@ async function sync(action, data = {}) {
       $('error').scrollIntoView({block:'nearest'})
     }
   } finally {
-    if (action) busy = false
+    if (action) {
+      busy = false
+      document.querySelector('main').inert = false
+      $('saving').hidden = true
+    } else polling = false
   }
 }
 

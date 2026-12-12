@@ -35,3 +35,16 @@ GitHub Pages only serves static files. Push the project to a GitHub repository, 
 - Mark paid only after checking the pick and receiving the listed amount. Only pending entries can be removed. Guest projections assume all picks are funded. The paid split and payouts use confirmed entries only. Other phones refresh every 2.5 seconds.
 - Close betting before the reveal. Confirm or remove all pending picks. Announce the winner with the reveal button and pay the displayed amounts offline. Reopening clears the result, so avoid it after paying anyone.
 - The split and chart use dollars wagered. Each payout is the pot times the winning stake divided by all stakes on the winning side. Extra pennies go to the largest fractional remainders, breaking ties by submission order. If nobody picked the winner, refund everyone. New pool archives the previous round in SQLite and clears it from the interface.
+
+## Before the shower
+
+Run `npm test` to use isolated temporary databases. The suite runs Node HTTP over in-memory connections and exercises the browser script in a simulated DOM. It does not test a physical phone, CSS layout, Render uptime or the venue's network.
+
+Before accepting real picks, rehearse with two devices on the deployed site. Only use an empty test pool.
+
+1. Enter $5 on Boy and $20 on Girl in separate browsers. Expect 20% Boy, 80% Girl and $25 projected. Verify the host alone sees pending status.
+2. Confirm the $5 pick. Check the host's pot is $5. Close betting, confirm the other entry and check for a $25 pot. No new bets should be accepted.
+3. Reveal Boy. The $5 ticket should pay $25 including the stake. Refresh both screens to check the result.
+4. Use New pool only for test data. Check both devices show an empty pool and open betting before sharing the link.
+
+If a submission times out, check the guest list and the host dashboard before retrying. If the pool changes during a host action, review the newest list and verify that betting is closed before the reveal.

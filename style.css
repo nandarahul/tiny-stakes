@@ -90,3 +90,4 @@ nav button{padding:9px 12px}
 .stakes .row{gap:6px;margin-top:7px}
 .stakes button{flex:1;padding:12px 0}
 .stakes [aria-pressed=true]{color:#00623c;border-color:#008755;background:#e2faef;box-shadow:inset 0 0 0 1px #008755}
+#saving{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2;padding:10px 20px;border-radius:20px;color:white;background:var(--ink)}
