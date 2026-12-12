@@ -6,13 +6,13 @@
 <meta name="description" content="Celebrate Shreya and Paresh’s baby shower with Tiny Stakes. Pick Boy or Girl for $10 and split the pot with the winners.">
 <link rel="stylesheet" href="/style.css">
 <script defer src="/app.js"></script>
-<header><nav><strong>✳ Tiny Stakes</strong><button id="share">Share pool ↗</button></nav></header>
+<header><nav><strong class="brand"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#00bf68"/><path d="M7 22l6-7 5 4 7-10m-7 0h7v7" stroke="#092b20" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>Tiny Stakes</strong><a href="#rules">Market rules</a><button id="share">Share pool ↗</button></nav></header>
 <main>
 <div class="hero">
 <div>
-<small id="live">Connecting…</small>
-<p class="occasion">Shreya &amp; Paresh’s Baby Shower</p>
-<h1>Boy or Girl?</h1><strong class="tagline">Little baby. Big predictions.</strong>One $10 pick. Winners split the pot.</div>
+<div class="status"><small id="live">Connecting…</small> <span>Baby shower</span></div>
+<p class="occasion">Shreya &amp; Paresh’s baby</p>
+<h1>Boy or Girl?</h1><strong class="tagline">Little baby. Big predictions.</strong></div>
 <svg viewBox="0 0 200 120" aria-hidden="true">
 <defs><g id="suit" stroke="#202827" stroke-width="2.4" stroke-linejoin="round">
 <path d="M-14 0L-30 5 -44 25 -28 35 -22 28 -22 64 Q-9 64 -8 78 H8 Q9 64 22 64 V28 L28 35 44 25 30 5 14 0 Q0 11 -14 0Z"/>
@@ -26,8 +26,14 @@
 <div class="grid">
 <section class="market">
 <div class="row"><h2>Market split</h2><span id="pot"></span></div>
-<div class="row muted split-heading"><strong>All picks</strong><span id="count"></span></div>
+
 <div class="row prices"><b class="boy" id="blue"></b><b class="girl" id="pink"></b></div>
+<div id="history" hidden>
+<div class="plot"><svg viewBox="0 0 500 160" preserveAspectRatio="none" id="trend" role="img" aria-label="Boy and Girl shares after each guest pick"></svg><div class="scale"><span>100%</span><span>50%</span><span>0%</span></div></div>
+<div class="row muted"><span id="start"></span><span id="end"></span></div>
+</div>
+<p id="emptyChart" class="muted">The chart begins with the first pick.</p>
+<div class="row range"><span id="count"></span><div><button type="button" id="recent">Last 10</button><button type="button" id="all" aria-pressed="true">All</button></div></div>
 <div class="split" id="picksBar" aria-hidden="true"></div>
 <div class="row muted"><span id="boyCount"></span><span id="girlCount"></span></div>
 <div id="paymentSummary" hidden>
@@ -40,11 +46,12 @@
 </section>
 <section class="ticket">
 <form id="bet" hidden>
-<h2>Place a bet</h2>
-<div class="choices"><button type="button" class="boy" id="boy">Boy</button><button type="button" class="girl" id="girl">Girl</button></div>
+<h2>Make your pick</h2><div class="muted">One $10 entry. Winners split the pot.</div>
+<div class="choices"><button type="button" class="boy" id="boy">Boy<span id="boyQuote"></span></button><button type="button" class="girl" id="girl">Girl<span id="girlQuote"></span></button></div>
 <label>Display name<input id="name" required maxlength="36" placeholder="First name + last initial"></label>
 <div class="row">Entry <b>$10</b></div>
-<div class="row">Est. return if you win <b id="estimate">—</b></div>
+<div class="row">Est. payout if you win <b id="estimate">—</b></div>
+<div class="row profit">Est. profit <b id="profit">—</b></div>
 <button class="primary" id="submit" disabled>Pick a side</button>
 <div class="muted">Pay the host in person to confirm. Your name and pick appear below.</div>
 </form>
@@ -54,7 +61,7 @@
 </section>
 <section class="activity"><h2 id="title">Guest picks</h2><div id="list"></div></section>
 </div>
-<details><summary>How does the pool work?</summary>
+<details id="rules"><summary>Market rules</summary><p>Each percentage is the share of guest picks for that side. The chart follows picks in submission order. The host closes the pool before the reveal and announces the result.</p>
 <p>The projected pot assumes everyone who picked a side pays $10. Your estimated return includes your $10. Only confirmed entries count at the reveal. Each winning entry gets an equal share, with spare cents going to the earliest winning entries. If nobody picked the winner, everyone gets their entry back.</p>
 <p>The host collects and pays out all money offline. Guests can see names, picks and final results. Only the host can see payment status.</p></details>
 </main>

@@ -64,16 +64,66 @@ function showSplit(entries, barId, left, right) {
   const total = entries.length
   const boys = entries.filter(t => t.side === 'boy').length
   const percent = total ? Math.round(1000 * boys / total) : 0
-  $(left).textContent = total ? 'Boy ' + percent / 10 + '%' : 'Boy —'
-  $(right).textContent = total ? (1000 - percent) / 10 + '% Girl' : '— Girl'
+  const boyShare = total ? percent / 10 + '%' : '—'
+  const girlShare = total ? (1000 - percent) / 10 + '%' : '—'
+  $(left).textContent = 'Boy ' + boyShare
+  $(right).textContent = girlShare + ' Girl'
+  if (barId === 'picksBar') {
+    $('boyQuote').textContent = boyShare
+    $('girlQuote').textContent = girlShare
+  }
   const bar = $(barId)
   bar.classList.toggle('active', total > 0)
   bar.style.setProperty('--boys', (total ? 100 * boys / total : 0) + '%')
   return [boys, total - boys]
 }
 
+let recentOnly = false
+
+// Calculate cumulative shares before slicing so a shorter view keeps the same odds.
+function pickHistory(tickets, recent) {
+  let boys = 0
+  const shares = tickets.map((ticket, i) => {
+    if (ticket.side === 'boy') boys++
+    return boys / (i + 1)
+  })
+  return recent ? shares.slice(-10) : shares
+}
+
+function renderHistory(tickets) {
+  const n = tickets.length
+  if (n <= 10) recentOnly = false
+  $('recent').disabled = n <= 10
+  $('recent').setAttribute('aria-pressed', recentOnly)
+  $('all').setAttribute('aria-pressed', !recentOnly)
+  $('history').hidden = !n
+  $('emptyChart').hidden = !!n
+  if (!n) return
+  const values = pickHistory(tickets, recentOnly)
+  $('start').textContent = n === 1 ? '' : 'Pick ' + (n - values.length + 1)
+  $('end').textContent = 'Pick ' + n
+  $('trend').innerHTML = '<path d="M0 6H500 M0 80H500 M0 154H500" stroke="#dfe4e5" stroke-dasharray="4 4"/>' +
+    ['#2879e8','#df4989'].map((color, side) => {
+      const points = values.map((share,i) => [
+        values.length === 1 ? 494 : 6 + 488*i/(values.length-1),
+        6 + 148*(side ? share : 1-share)
+      ])
+      const y = points.at(-1)[1]
+      return `<polyline points="${points.join(' ')}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" stroke-dasharray="${side?'6 4':'none'}"/>
+        <circle cx="494" cy="${y}" r="${side?3:5}" fill="${color}"/>`
+    }).join('')
+}
+
+for (const range of ['recent','all']) $(range).onclick = () => {
+  if (!state) return
+  recentOnly = range === 'recent'
+  renderHistory(state.tickets)
+}
+document.querySelector('nav a').onclick = () => { $('rules').open = true }
+
 function renderMarket(tickets, paid) {
   const [boys, girls] = showSplit(tickets, 'picksBar', 'blue', 'pink')
+  renderHistory(tickets)
   const picks = n => n + (n === 1 ? ' pick' : ' picks')
   $('count').textContent = picks(tickets.length)
   $('boyCount').textContent = picks(boys)
@@ -102,6 +152,11 @@ function button(parent,text,action,data,question) {
     if (!question || confirm(question)) sync(action,data)
   }
   parent.append(el)
+}
+
+function projectedPayout(tickets, side) {
+  const sameSide = tickets.filter(t => t.side === side).length
+  return 1000 * (tickets.length + 1) / (sameSide + 1)
 }
 
 function render() {
@@ -142,7 +197,9 @@ function render() {
   for (const side of sides) $(side).setAttribute('aria-pressed',pick === side)
   $('submit').disabled = !pick
   $('submit').textContent = pick ? 'Bet $10 on '+label(pick) : 'Pick a side'
-  $('estimate').textContent = pick ? money(1000*(tickets.length+1)/(tickets.filter(t=>t.side===pick).length+1)) : '—'
+  const payout = projectedPayout(tickets, pick)
+  $('estimate').textContent = pick ? money(payout) : '—'
+  $('profit').textContent = pick ? '+'+money(payout-1000) : '—'
   $('title').textContent = settled ? (refund?'Refunds':'Final payouts') : 'Guest picks'
   $('list').textContent = tickets.length ? '' : 'No picks yet.'
   for (const t of [...tickets].reverse()) {
