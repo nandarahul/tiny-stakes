@@ -12,22 +12,34 @@ function createMarket(file, key) {
       UNIQUE(round, name COLLATE NOCASE)
     );
   `)
+  // Upgrade existing pools without changing their $10 stakes.
+  const columns = db.prepare('PRAGMA table_info(tickets)').all().map(c => c.name)
+  if (!columns.includes('amount')) db.exec('ALTER TABLE tickets ADD COLUMN amount INTEGER NOT NULL DEFAULT 10 CHECK(amount IN (5,10,20,50))')
   const current = () => db.prepare('SELECT * FROM market').get()
   if (!current()) db.prepare("INSERT INTO market VALUES (?, 'open', 0)").run(randomUUID())
 
   function snapshot(authorized) {
     const market = current()
-    const tickets = db.prepare('SELECT id,name,side,status FROM tickets WHERE round=? ORDER BY id').all(market.round)
-    const paid = tickets.filter(t => t.status === 'paid')
-    const winners = paid.filter(t => t.side === market.phase)
+    const tickets = db.prepare('SELECT id,name,side,status,amount FROM tickets WHERE round=? ORDER BY id').all(market.round)
     if (['boy','girl'].includes(market.phase)) {
-      const recipients = winners.length ? winners : paid
-      const cents = paid.length * 1000
-      recipients.forEach((t,i) => {
-        t.cents = Math.floor(cents / recipients.length) + Number(i < cents % recipients.length)
-      })
+      const paid = tickets.filter(t => t.status === 'paid')
+      const winners = paid.filter(t => t.side === market.phase)
+      const pot = paid.reduce((sum,t) => sum + t.amount * 100, 0)
+      const backing = winners.reduce((sum,t) => sum + t.amount, 0)
+      if (!backing) {
+        for (const t of paid) t.cents = t.amount * 100
+      } else {
+        // Allocate leftover cents by largest fractional share, then entry order.
+        let remaining = pot
+        for (const t of winners) {
+          t.cents = Math.floor(pot * t.amount / backing)
+          remaining -= t.cents
+        }
+        winners.sort((a,b) => (pot*b.amount % backing) - (pot*a.amount % backing) || a.id-b.id)
+        for (const t of winners.slice(0,remaining)) t.cents++
+      }
     }
-    if (!authorized) for (const ticket of tickets) delete ticket.status
+    if (!authorized) for (const t of tickets) delete t.status
     return {...market, tickets}
   }
 
@@ -39,7 +51,9 @@ function createMarket(file, key) {
       const name = typeof input.name === 'string' && input.name.trim().replace(/\s+/g,' ')
       if (!name || name.length > 36 || !['boy','girl'].includes(side)) return 'Enter a name and pick a side.'
       if (state.phase !== 'open') return 'Betting is closed.'
-      const result = db.prepare("INSERT OR IGNORE INTO tickets(round,name,side,status) VALUES (?,?,?,'pending')").run(round,name,side)
+      const {amount = 10} = input
+      if (![5,10,20,50].includes(amount)) return 'Select a valid bet amount.'
+      const result = db.prepare("INSERT OR IGNORE INTO tickets(round,name,side,status,amount) VALUES (?,?,?,'pending',?)").run(round,name,side,amount)
       if (!result.changes) return 'Name already used. Check the list or add a last initial.'
       return {id:Number(result.lastInsertRowid)}
     }

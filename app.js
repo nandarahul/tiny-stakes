@@ -3,12 +3,13 @@ const host = location.pathname === '/host.html'
 const money = cents => '$' + (cents/100).toFixed(2)
 const label = side => side === 'boy' ? 'Boy' : 'Girl'
 const sides = ['boy','girl']
+let stake = 10
 let state, key, pick, busy = false, mine
 $('login').hidden = !host
 $('share').onclick = async () => {
   const url = location.origin + '/'
   try {
-    if (navigator.share) await navigator.share({title:'Tiny Stakes',text:'Boy or girl? Make your $10 pick for Shreya and Paresh’s baby shower!',url})
+    if (navigator.share) await navigator.share({title:'Tiny Stakes',text:'Boy or girl? Make your pick for Shreya and Paresh’s baby shower!',url})
     else {
       await navigator.clipboard.writeText(url)
       $('share').textContent = 'Link copied'
@@ -41,6 +42,7 @@ async function sync(action, data = {}) {
     }
     if (!action && (busy || result.version < state?.version)) return
     if (state?.round !== result.round) {
+      stake = 10
       pick = mine = undefined
       try { mine = Number(localStorage.getItem('ticket-'+result.round)) } catch {}
     }
@@ -60,9 +62,13 @@ async function sync(action, data = {}) {
   }
 }
 
+function sumStakes(entries) {
+  return entries.reduce((sum,t) => sum + t.amount, 0)
+}
+
 function showSplit(entries, barId, left, right) {
-  const total = entries.length
-  const boys = entries.filter(t => t.side === 'boy').length
+  const total = sumStakes(entries)
+  const boys = sumStakes(entries.filter(t => t.side === 'boy'))
   const percent = total ? Math.round(1000 * boys / total) : 0
   const boyShare = total ? percent / 10 + '%' : '—'
   const girlShare = total ? (1000 - percent) / 10 + '%' : '—'
@@ -82,10 +88,11 @@ let recentOnly = false
 
 // Calculate cumulative shares before slicing so a shorter view keeps the same odds.
 function pickHistory(tickets, recent) {
-  let boys = 0
-  const shares = tickets.map((ticket, i) => {
-    if (ticket.side === 'boy') boys++
-    return boys / (i + 1)
+  let boys = 0, total = 0
+  const shares = tickets.map(ticket => {
+    total += ticket.amount
+    if (ticket.side === 'boy') boys += ticket.amount
+    return boys / total
   })
   return recent ? shares.slice(-10) : shares
 }
@@ -126,20 +133,20 @@ function renderMarket(tickets, paid) {
   renderHistory(tickets)
   const picks = n => n + (n === 1 ? ' pick' : ' picks')
   $('count').textContent = picks(tickets.length)
-  $('boyCount').textContent = picks(boys)
-  $('girlCount').textContent = picks(girls)
+  $('boyCount').textContent = '$' + boys + ' on Boy'
+  $('girlCount').textContent = '$' + girls + ' on Girl'
   $('paymentSummary').hidden = !paid
   if (!paid) {
     const final = sides.includes(state.phase)
-    $('pot').textContent = '$' + tickets.length * 10 + (final ? ' pot' : ' projected')
+    $('pot').textContent = '$' + (boys + girls) + (final ? ' pot' : ' projected')
     return
   }
   const [paidBoys, paidGirls] = showSplit(paid, 'paidBar', 'paidBoy', 'paidGirl')
   const pending = tickets.length - paid.length
-  $('pot').textContent = '$' + paid.length * 10 + ' pot'
+  $('pot').textContent = '$' + (paidBoys + paidGirls) + ' pot'
   $('confirmed').textContent = paid.length + ' confirmed'
-  $('boyAmount').textContent = '$' + paidBoys * 10
-  $('girlAmount').textContent = '$' + paidGirls * 10
+  $('boyAmount').textContent = '$' + paidBoys
+  $('girlAmount').textContent = '$' + paidGirls
   $('paymentNote').textContent = pending
     ? pending + ' pending. Only paid entries count toward payouts.'
     : 'Only paid entries count toward payouts.'
@@ -154,9 +161,9 @@ function button(parent,text,action,data,question) {
   parent.append(el)
 }
 
-function projectedPayout(tickets, side) {
-  const sameSide = tickets.filter(t => t.side === side).length
-  return 1000 * (tickets.length + 1) / (sameSide + 1)
+function projectedPayout(tickets, side, amount = 10) {
+  const sameSide = sumStakes(tickets.filter(t => t.side === side))
+  return Math.round(100 * amount * (sumStakes(tickets) + amount) / (sameSide + amount))
 }
 
 function render() {
@@ -190,39 +197,45 @@ function render() {
     if (refund && tickets.length) receipt.append('No winning picks. Refund all entries. ')
   } else if (!host && phase !== 'open') receipt.append('Betting is closed. Waiting for the reveal. ')
   if (!host && ticket) {
-    receipt.append(ticket.name+' · $10 on '+label(ticket.side)+' · '+(settled ?
+    receipt.append(ticket.name+' · $'+ticket.amount+' on '+label(ticket.side)+' · '+(settled ?
       ticket.cents ? (refund?'Refund ':'Payout ')+money(ticket.cents) : 'No payout' :
       'Pick recorded. Check with the host about payment.'))
   }
   for (const side of sides) $(side).setAttribute('aria-pressed',pick === side)
+  for (const amount of amounts) $('stake'+amount).setAttribute('aria-pressed',stake === amount)
   $('submit').disabled = !pick
-  $('submit').textContent = pick ? 'Bet $10 on '+label(pick) : 'Pick a side'
-  const payout = projectedPayout(tickets, pick)
+  $('submit').textContent = pick ? 'Bet $'+stake+' on '+label(pick) : 'Pick a side'
+  const payout = projectedPayout(tickets, pick, stake)
   $('estimate').textContent = pick ? money(payout) : '—'
-  $('profit').textContent = pick ? '+'+money(payout-1000) : '—'
+  $('profit').textContent = pick ? '+'+money(payout-stake*100) : '—'
   $('title').textContent = settled ? (refund?'Refunds':'Final payouts') : 'Guest picks'
   $('list').textContent = tickets.length ? '' : 'No picks yet.'
   for (const t of [...tickets].reverse()) {
     const row = document.createElement('div')
     row.className = 'row'
     row.innerHTML = '<span></span><b></b><span class="muted"></span>'
-    row.firstChild.textContent = t.name
+    row.firstChild.textContent = t.name + ' · $' + t.amount
     row.children[1].className = t.side
     row.children[1].textContent = label(t.side)
     if (!settled && !key) row.lastChild.remove()
-    else row.lastChild.textContent = settled ? money(t.cents || 0) : t.status === 'paid' ? '$10 paid' : 'Pending'
+    else row.lastChild.textContent = settled ? money(t.cents || 0) : t.status === 'paid' ? 'Paid' : 'Pending'
     if (key && t.status === 'pending') {
-      button(row,'Mark paid','pay',{id:t.id},'Received $10 from '+t.name+' for '+label(t.side)+'?')
+      button(row,'Mark paid','pay',{id:t.id},'Received $'+t.amount+' from '+t.name+' for '+label(t.side)+'?')
       button(row,'Remove','remove',{id:t.id},'Remove '+t.name+'?')
     }
     $('list').append(row)
   }
 }
 
+const amounts = [5,10,20,50]
+for (const amount of amounts) $('stake'+amount).onclick = () => {
+  stake = amount
+  render()
+}
 for (const side of sides) $(side).onclick = () => { pick = side; render() }
 $('bet').onsubmit = e => {
   e.preventDefault()
-  if (pick) sync('bet',{side:pick,name:$('name').value})
+  if (pick) sync('bet',{side:pick,amount:stake,name:$('name').value})
 }
 $('login').onsubmit = e => { e.preventDefault(); sync('login') }
 sync()

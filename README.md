@@ -2,7 +2,7 @@
 
 *Little baby. Big predictions.*
 
-A private baby shower pool. Each paid entry costs $10. Guests pick Boy or Girl, then pay the host directly. The site records payments and calculates payouts. It never moves money.
+A private baby shower pool. Guests choose $5, $10 (default), $20 or $50. Existing entries retain their $10 stake. Guests pick Boy or Girl, then pay the host directly. The site records payments and calculates payouts. It never moves money.
 
 ## Try it locally
 
@@ -31,7 +31,7 @@ GitHub Pages only serves static files. Push the project to a GitHub repository, 
 
 ## At the reveal
 
-- Check the venue's rules, local requirements and hosting terms before using real money. Keep the link private. Anyone with it can submit pending picks and view display names, picks and results. Only the authenticated host sees payment status. Guests have no verified identity. Use distinct names and verify each payment in person.
-- Mark paid only after checking the pick and receiving $10. Only pending entries can be removed. Guest projections assume all picks are funded. The paid split and payouts use confirmed entries only. Other phones refresh every 2.5 seconds.
+- Check the venue's rules, local requirements and hosting terms before using real money. Keep the link private. Anyone with it can submit pending picks and view display names, sides, stakes and results. Only the authenticated host sees payment status. Guests have no verified identity. Use distinct names and verify each payment in person.
+- Mark paid only after checking the pick and receiving the listed amount. Only pending entries can be removed. Guest projections assume all picks are funded. The paid split and payouts use confirmed entries only. Other phones refresh every 2.5 seconds.
 - Close betting before the reveal. Confirm or remove all pending picks. Announce the winner with the reveal button and pay the displayed amounts offline. Reopening clears the result, so avoid it after paying anyone.
-- Equal shares include the stake. Extra pennies go to the earliest winning entries in submission order. If nobody picked the winner, refund everyone. New pool archives the previous round in SQLite and clears it from the interface.
+- The split and chart use dollars wagered. Each payout is the pot times the winning stake divided by all stakes on the winning side. Extra pennies go to the largest fractional remainders, breaking ties by submission order. If nobody picked the winner, refund everyone. New pool archives the previous round in SQLite and clears it from the interface.
