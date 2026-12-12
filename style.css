@@ -49,3 +49,4 @@ nav{height:64px}
 
 .tagline{display:block;color:#14392e;margin:6px 0 2px}
 @media(max-width:400px){nav{font-size:20px}nav button{padding:10px;font-size:14px}}
+.occasion{margin:12px 0 0;color:#14392e;font:italic clamp(18px,3vw,28px)/1.2 Georgia,serif;text-wrap:balance}

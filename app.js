@@ -8,7 +8,7 @@ $('login').hidden = !host
 $('share').onclick = async () => {
   const url = location.origin + '/'
   try {
-    if (navigator.share) await navigator.share({title:'Tiny Stakes',text:'Little baby. Big predictions. Boy or Girl?',url})
+    if (navigator.share) await navigator.share({title:'Tiny Stakes',text:'Boy or girl? Make your $10 pick for Shreya and Paresh’s baby shower!',url})
     else {
       await navigator.clipboard.writeText(url)
       $('share').textContent = 'Link copied'
@@ -113,7 +113,7 @@ function render() {
   const receipt = $('receipt')
   receipt.replaceChildren()
   if (settled) {
-    receipt.innerHTML = '<h2>It’s a '+label(phase)+'!</h2>'
+    receipt.innerHTML = '<h2>It’s a '+label(phase)+'!</h2><p>Congratulations, Shreya and Paresh!</p>'
     if (refund && paid.length) receipt.append('No winning picks. Refund all entries. ')
   } else if (!host && phase !== 'open') receipt.append('Betting is closed. Waiting for the reveal. ')
   if (!host && ticket) {
