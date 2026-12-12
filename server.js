@@ -1,0 +1,114 @@
+const http = require('node:http')
+const fs = require('node:fs')
+const { DatabaseSync } = require('node:sqlite')
+const { randomBytes, randomUUID } = require('node:crypto')
+
+function createMarket(file, key) {
+  const db = new DatabaseSync(file)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS market (round TEXT, phase TEXT, version INTEGER);
+    CREATE TABLE IF NOT EXISTS tickets (
+      id INTEGER PRIMARY KEY, round TEXT, name TEXT, side TEXT, status TEXT,
+      UNIQUE(round, name COLLATE NOCASE)
+    );
+  `)
+  const current = () => db.prepare('SELECT * FROM market').get()
+  if (!current()) db.prepare("INSERT INTO market VALUES (?, 'open', 0)").run(randomUUID())
+
+  function snapshot() {
+    const market = current()
+    const tickets = db.prepare('SELECT id,name,side,status FROM tickets WHERE round=? ORDER BY id').all(market.round)
+    const paid = tickets.filter(t => t.status === 'paid')
+    const winners = paid.filter(t => t.side === market.phase)
+    if (['boy','girl'].includes(market.phase)) {
+      const recipients = winners.length ? winners : paid
+      const cents = paid.length * 1000
+      recipients.forEach((t,i) => {
+        t.cents = Math.floor(cents / recipients.length) + Number(i < cents % recipients.length)
+      })
+    }
+    return {...market, tickets}
+  }
+
+  function change(input, authorized) {
+    const {action, round, side, id, version} = input
+    const state = current()
+    if (round !== state.round) return 'The host started a new pool. Refresh and try again.'
+    if (action === 'bet') {
+      const name = typeof input.name === 'string' && input.name.trim().replace(/\s+/g,' ')
+      if (!name || name.length > 36 || !['boy','girl'].includes(side)) return 'Enter a name and pick a side.'
+      if (state.phase !== 'open') return 'Betting is closed.'
+      const result = db.prepare("INSERT OR IGNORE INTO tickets(round,name,side,status) VALUES (?,?,?,'pending')").run(round,name,side)
+      if (!result.changes) return 'Name already used. Check the list or add a last initial.'
+      return {id:Number(result.lastInsertRowid)}
+    }
+    if (!authorized) return 'Invalid host key.'
+    if (version !== state.version) return 'The pool changed. Review it and try again.'
+    const locked = state.phase === 'locked'
+    if (['pay','remove'].includes(action) && (locked || state.phase === 'open') && Number.isSafeInteger(id)) {
+      const sql = action === 'pay' ? "UPDATE tickets SET status='paid'" : 'DELETE FROM tickets'
+      if (!db.prepare(sql+" WHERE id=? AND round=? AND status='pending'").run(id,round).changes) return 'Entry unavailable.'
+    } else if (action === 'reset') {
+      db.prepare("UPDATE market SET round=?, phase='open'").run(randomUUID())
+    } else {
+      const next = action === 'lock' && state.phase === 'open' ? 'locked'
+        : action === 'reopen' ? 'open'
+        : action === 'reveal' && locked && ['boy','girl'].includes(side) ? side : null
+      if (!next) return 'Action unavailable.'
+      if (action === 'reveal' && snapshot().tickets.some(t => t.status === 'pending')) return 'Resolve outstanding payments first.'
+      db.prepare('UPDATE market SET phase=?').run(next)
+    }
+    return {}
+  }
+
+  const server = http.createServer(async (req,res) => {
+    res.setHeader('Cache-Control','no-store')
+    res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+    const path = req.url.split('?')[0]
+    const send = (status,data) => {
+      res.writeHead(status,{'Content-Type':'application/json'})
+      res.end(JSON.stringify(data))
+    }
+    try {
+      if (req.method === 'GET' && ['/','/index.html','/host.html','/style.css','/app.js'].includes(path)) {
+        const html = path === '/' || path.endsWith('.html')
+        res.setHeader('Content-Type',html ? 'text/html; charset=utf-8' : path.endsWith('.js') ? 'text/javascript' : 'text/css')
+        return res.end(fs.readFileSync(__dirname + (html ? '/index.html' : path)))
+      }
+      if (path !== '/api') return send(404,{error:'Unknown page'})
+      if (req.method === 'GET') return send(200,snapshot())
+      if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json') return send(400,{error:'Invalid request'})
+      let body = ''
+      req.setEncoding('utf8')
+      for await (const chunk of req) {
+        body += chunk
+        if (body.length > 2048) return send(413,{error:'Too large'})
+      }
+      const input = JSON.parse(body)
+      const authorized = req.headers.authorization === 'Bearer '+key
+      if (input?.action === 'login') return authorized ? send(200,snapshot()) : send(403,{error:'Invalid host key.'})
+      db.exec('BEGIN IMMEDIATE')
+      const result = change(input || {}, authorized)
+      if (typeof result === 'string') {
+        db.exec('ROLLBACK')
+        return send(409,{error:result})
+      }
+      db.exec('UPDATE market SET version=version+1; COMMIT')
+      send(200,{...snapshot(), ...result})
+    } catch (error) {
+      if (db.isTransaction) db.exec('ROLLBACK')
+      send(400,{error:'Could not process request. Check the list before retrying.'})
+    }
+  })
+  server.on('close',()=>db.close())
+  return server
+}
+module.exports = createMarket
+if (require.main === module) {
+  const key = process.env.HOST_KEY || randomBytes(12).toString('hex')
+  const port = Number(process.env.PORT || 5173)
+  createMarket(process.env.DB_PATH || 'market.sqlite',key).listen(port,()=>{
+    console.log('Guest http://localhost:'+port+'  Host http://localhost:'+port+'/host.html')
+    if (!process.env.HOST_KEY) console.log('Private host key:',key)
+  })
+}

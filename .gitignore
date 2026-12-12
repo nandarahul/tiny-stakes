@@ -1,0 +1,5 @@
+*.sqlite*
+.env
+
+babyshi-site/
+*.zip

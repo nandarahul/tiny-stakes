@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Stakes · Boy or Girl?</title>
+<meta name="description" content="Tiny Stakes — Little baby. Big predictions. Pick Boy or Girl for $10 and split the pot with the winners.">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+<header><nav><strong>✳ Tiny Stakes</strong><button id="share">Share pool ↗</button></nav></header>
+<main>
+<div class="hero">
+<div><small id="live">Connecting…</small><h1>Boy or Girl?</h1><strong class="tagline">Little baby. Big predictions.</strong>One $10 pick. Winners split the pot.</div>
+<svg viewBox="0 0 200 120" aria-hidden="true">
+<defs><g id="suit" stroke="#202827" stroke-width="2.4" stroke-linejoin="round">
+<path d="M-14 0L-30 5 -44 25 -28 35 -22 28 -22 64 Q-9 64 -8 78 H8 Q9 64 22 64 V28 L28 35 44 25 30 5 14 0 Q0 11 -14 0Z"/>
+<path d="M-14 0Q0 31 14 0M-22 58Q-5 58 -3 77M22 58Q5 58 3 77" fill="none"/>
+<path fill="#fffdf3" d="M0 36 C-12 23 -20 40 0 49 C20 40 12 23 0 36Z"/></g></defs>
+<use href="#suit" transform="translate(47 27) rotate(-14)" fill="#94caff"/>
+<use href="#suit" transform="translate(153 21) rotate(15)" fill="#ffafc9"/>
+<path fill="#ffcb4e" stroke="#202827" stroke-width="2" d="M98 6Q100 20 110 21Q100 23 98 36Q96 23 86 21Q96 20 98 6Z"/>
+</svg></div>
+<p id="error" role="alert" hidden></p>
+<div class="grid">
+<section class="market">
+<div class="row"><h2>Market split</h2><span id="pot"></span></div>
+<div class="row prices"><b class="boy" id="blue"></b><b class="girl" id="pink"></b></div>
+<svg id="chart" viewBox="0 0 500 140" role="img" aria-label="Share of confirmed bets by entry, opening at 50% each"></svg>
+<div class="row muted"><span>Open</span><span id="count"></span></div>
+</section>
+<section class="ticket">
+<form id="bet" hidden>
+<h2>Place a bet</h2>
+<div class="choices"><button type="button" class="boy" id="boy">Boy</button><button type="button" class="girl" id="girl">Girl</button></div>
+<label>Display name<input id="name" required maxlength="36" placeholder="First name + last initial"></label>
+<div class="row">Entry <b>$10</b></div>
+<div class="row">Est. return if you win <b id="estimate">—</b></div>
+<button class="primary" id="submit" disabled>Pick a side</button>
+<div class="muted">Pay the host in person to confirm. Your name and pick appear below.</div>
+</form>
+<form id="login" hidden><h2>Host access</h2><input type="password" id="key" aria-label="Host key" placeholder="Private host key" required><button class="primary">Unlock controls</button></form>
+<div id="controls" hidden></div>
+<div id="receipt" role="status"></div>
+</section>
+<section class="activity"><h2 id="title">Guest picks</h2><div id="list"></div></section>
+</div>
+<details><summary>How does the pool work?</summary>
+<p>The chart shows each side’s share of paid entries, starting at 50–50. The estimate includes your $10 and changes as others pay. Each winning entry gets an equal share, with spare cents going to the earliest winning entries. If nobody picked the winner, everyone gets their entry back.</p>
+<p>The host collects and pays out all money offline. Anyone with the link can see picks and payment status.</p></details>
+</main>
+</html>
