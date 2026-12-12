@@ -26,9 +26,17 @@
 <div class="grid">
 <section class="market">
 <div class="row"><h2>Market split</h2><span id="pot"></span></div>
+<div class="row muted split-heading"><strong>All picks</strong><span id="count"></span></div>
 <div class="row prices"><b class="boy" id="blue"></b><b class="girl" id="pink"></b></div>
-<svg id="chart" viewBox="0 0 500 140" role="img" aria-label="Share of confirmed bets by entry, opening at 50% each"></svg>
-<div class="row muted"><span>Open</span><span id="count"></span></div>
+<div class="split" id="picksBar" aria-hidden="true"></div>
+<div class="row muted"><span id="boyCount"></span><span id="girlCount"></span></div>
+<div id="paymentSummary" hidden>
+<div class="row muted split-heading"><strong>Paid entries</strong><span id="confirmed"></span></div>
+<div class="row"><strong class="boy" id="paidBoy"></strong><strong class="girl" id="paidGirl"></strong></div>
+<div class="split" id="paidBar" aria-hidden="true"></div>
+<div class="row muted"><span id="boyAmount"></span><span id="girlAmount"></span></div>
+<p class="muted" id="paymentNote"></p>
+</div>
 </section>
 <section class="ticket">
 <form id="bet" hidden>
@@ -47,7 +55,7 @@
 <section class="activity"><h2 id="title">Guest picks</h2><div id="list"></div></section>
 </div>
 <details><summary>How does the pool work?</summary>
-<p>The chart shows each side’s share of paid entries, starting at 50–50. The estimate includes your $10 and changes as others pay. Each winning entry gets an equal share, with spare cents going to the earliest winning entries. If nobody picked the winner, everyone gets their entry back.</p>
-<p>The host collects and pays out all money offline. Anyone with the link can see picks and payment status.</p></details>
+<p>The projected pot assumes everyone who picked a side pays $10. Your estimated return includes your $10. Only confirmed entries count at the reveal. Each winning entry gets an equal share, with spare cents going to the earliest winning entries. If nobody picked the winner, everyone gets their entry back.</p>
+<p>The host collects and pays out all money offline. Guests can see names, picks and final results. Only the host can see payment status.</p></details>
 </main>
 </html>

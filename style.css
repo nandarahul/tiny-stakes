@@ -28,7 +28,12 @@ label,.muted,details{font-size:14px;color:#5b6963}
 .prices b{background:none;font-size:clamp(19px,3vw,30px);letter-spacing:-.04em}
 .prices{margin:20px 0 8px}
 #pot{font-weight:650}
-#chart{width:100%;display:block}
+.split-heading{margin:18px 0 5px;border-top:1px solid #eee;padding-top:14px}
+.market .prices{margin:0}
+.market strong{background:none}
+.split{height:14px;border-radius:10px;margin:8px 0;background:#e9ecea}
+.split.active{background:linear-gradient(to right,#2879e8 var(--boys),#ec5894 var(--boys))}
+#paymentNote{margin:16px 0 0}
 .ticket .row, #receipt:not(:empty){margin-top:12px}
 #list .row{padding:14px 0;border-top:1px solid #eee;flex-wrap:wrap}
 #list,#controls button{margin-top:14px}
@@ -43,7 +48,7 @@ section{width:100%;padding:18px}
 .hero{padding:22px 0;font-size:14px}
 .hero svg{width:24%;margin:0}
 nav{height:64px}
-#chart{max-height:110px}
+
 .prices{margin:10px 0 0}
 }
 

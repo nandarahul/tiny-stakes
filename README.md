@@ -31,7 +31,7 @@ GitHub Pages only serves static files. Push the project to a GitHub repository, 
 
 ## At the reveal
 
-- Check the venue's rules, local requirements and hosting terms before using real money. Keep the link private. Anyone with it can submit pending picks and view display names, payment status and results. Guests have no verified identity. Use distinct names and verify each payment in person.
-- Mark paid only after checking the pick and receiving $10. Only pending entries can be removed. Paid entries count toward the split and chart. Other phones refresh every 2.5 seconds.
+- Check the venue's rules, local requirements and hosting terms before using real money. Keep the link private. Anyone with it can submit pending picks and view display names, picks and results. Only the authenticated host sees payment status. Guests have no verified identity. Use distinct names and verify each payment in person.
+- Mark paid only after checking the pick and receiving $10. Only pending entries can be removed. Guest projections assume all picks are funded. The paid split and payouts use confirmed entries only. Other phones refresh every 2.5 seconds.
 - Close betting before the reveal. Confirm or remove all pending picks. Announce the winner with the reveal button and pay the displayed amounts offline. Reopening clears the result, so avoid it after paying anyone.
 - Equal shares include the stake. Extra pennies go to the earliest winning entries in submission order. If nobody picked the winner, refund everyone. New pool archives the previous round in SQLite and clears it from the interface.

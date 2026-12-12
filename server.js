@@ -15,7 +15,7 @@ function createMarket(file, key) {
   const current = () => db.prepare('SELECT * FROM market').get()
   if (!current()) db.prepare("INSERT INTO market VALUES (?, 'open', 0)").run(randomUUID())
 
-  function snapshot() {
+  function snapshot(authorized) {
     const market = current()
     const tickets = db.prepare('SELECT id,name,side,status FROM tickets WHERE round=? ORDER BY id').all(market.round)
     const paid = tickets.filter(t => t.status === 'paid')
@@ -27,6 +27,7 @@ function createMarket(file, key) {
         t.cents = Math.floor(cents / recipients.length) + Number(i < cents % recipients.length)
       })
     }
+    if (!authorized) for (const ticket of tickets) delete ticket.status
     return {...market, tickets}
   }
 
@@ -55,7 +56,7 @@ function createMarket(file, key) {
         : action === 'reopen' ? 'open'
         : action === 'reveal' && locked && ['boy','girl'].includes(side) ? side : null
       if (!next) return 'Action unavailable.'
-      if (action === 'reveal' && snapshot().tickets.some(t => t.status === 'pending')) return 'Resolve outstanding payments first.'
+      if (action === 'reveal' && snapshot(authorized).tickets.some(t => t.status === 'pending')) return 'Resolve outstanding payments first.'
       db.prepare('UPDATE market SET phase=?').run(next)
     }
     return {}
@@ -76,7 +77,8 @@ function createMarket(file, key) {
         return res.end(fs.readFileSync(__dirname + (html ? '/index.html' : path)))
       }
       if (path !== '/api') return send(404,{error:'Unknown page'})
-      if (req.method === 'GET') return send(200,snapshot())
+      const authorized = req.headers.authorization === 'Bearer '+key
+      if (req.method === 'GET') return send(200,snapshot(authorized))
       if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json') return send(400,{error:'Invalid request'})
       let body = ''
       req.setEncoding('utf8')
@@ -85,8 +87,7 @@ function createMarket(file, key) {
         if (body.length > 2048) return send(413,{error:'Too large'})
       }
       const input = JSON.parse(body)
-      const authorized = req.headers.authorization === 'Bearer '+key
-      if (input?.action === 'login') return authorized ? send(200,snapshot()) : send(403,{error:'Invalid host key.'})
+      if (input?.action === 'login') return authorized ? send(200,snapshot(authorized)) : send(403,{error:'Invalid host key.'})
       db.exec('BEGIN IMMEDIATE')
       const result = change(input || {}, authorized)
       if (typeof result === 'string') {
@@ -94,7 +95,7 @@ function createMarket(file, key) {
         return send(409,{error:result})
       }
       db.exec('UPDATE market SET version=version+1; COMMIT')
-      send(200,{...snapshot(), ...result})
+      send(200,{...snapshot(authorized), ...result})
     } catch (error) {
       if (db.isTransaction) db.exec('ROLLBACK')
       send(400,{error:'Could not process request. Check the list before retrying.'})
